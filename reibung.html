@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reibungslabor</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:Calibri,Carlito,"Segoe UI",sans-serif;font-size:clamp(15px,1.35vw,24px);color:#1a1a1a;background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:.5em 1.6em;align-items:center;padding:.6em 1em;border-bottom:1px solid #d9d9d9}
+.g{display:flex;align-items:center;gap:.35em}.g>span{font-weight:700}
+button{font:inherit;min-height:2.4em;padding:.25em .8em;border:1.5px solid #595959;border-radius:.45em;background:#fff;color:#1a1a1a;cursor:pointer}
+button[aria-pressed=true]{background:#00808a;border-color:#00808a;color:#fff}button:focus-visible{outline:3px solid #1f4fbf;outline-offset:2px}
+button.start{background:#c00000;border-color:#c00000;color:#fff;font-weight:700;min-width:7em}button:disabled{opacity:.4;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr) minmax(0,1.1fr);gap:.6em;padding:.6em 1em;min-height:0}
+section{min-width:0;min-height:0;display:flex;flex-direction:column}#oben{grid-column:1/3}
+h2{font-size:1em;margin:0 0 .2em}canvas{flex:1;min-height:0;width:100%;display:block}
+#re{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.4em}#re section{min-height:0}
+.tw{max-height:11.2em;overflow:auto}table{border-collapse:collapse;width:100%;font-size:.88em}th,td{border:1px solid #aaa;padding:.12em .4em;text-align:center}th{background:#f2dcdb;position:sticky;top:0}
+small{color:#595959}
+</style></head><body>
+<header>
+<div class="g" data-k="koerper"><span>Körper</span><button data-v="klotz">Klotz</button><button data-v="wagen">Wagen</button></div>
+<div class="g" data-k="boden"><span>Unterlage</span><button data-v="schiene">Schiene</button><button data-v="papier">Papier</button><button data-v="schleif">Schleifpapier</button><button data-v="eis">Eis</button></div>
+<div class="g" data-k="last"><span>Schlitzgewichte</span><button data-v="0">0</button><button data-v="2">2</button><button data-v="4">4</button></div>
+<div class="g"><button class="start" id="start">Ziehen</button><button id="reset">Zurück</button></div>
+<div class="g"><button id="pf" aria-pressed="false">Kraftpfeile</button><button id="mo" aria-pressed="true">Modell</button></div>
+</header>
+<main>
+<section id="oben"><canvas id="szene" role="img" aria-label="Ein Körper wird mit einem Kraftmesser über eine Unterlage gezogen"></canvas></section>
+<section><h2>Anzeige des Kraftmessers</h2><canvas id="dia" role="img" aria-label="Diagramm: Zugkraft über der Zeit"></canvas></section>
+<div id="re"><section id="ms"><h2 id="mt">Vergrößert: die Unebenheiten</h2><canvas id="mikro" role="img" aria-label="Modell der Unebenheiten"></canvas></section>
+<div><div class="tw"><table><thead><tr><th>Körper</th><th>Unterlage</th><th>Gewichte</th><th>größter Wert</th><th>danach</th></tr></thead><tbody id="tb"></tbody></table></div><small>Alle Werte sind Modellwerte, keine Messungen. <button id="leer" style="min-height:1.6em;font-size:.9em;padding:0 .5em">Tabelle leeren</button></small></div></div>
+</main>
+<script>// Modell der Unebenheiten (gemeinsam fuer Applet und Animation). Einheiten: sichtbare Breite 100, y nach oben.
+const Modell=(()=>{
+ const L0=[[0,9],[5,15],[10,7],[16,17],[22,6],[28,13],[33,8],[39,18],[45,7],[51,14],[56,8],[62,17],[68,6],[74,15],[80,8],[86,18],[92,7],[100,9]];
+ const HC=[7,19,31,42,53.5,65,77,89];
+ const lin=(P,x)=>{for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return P[P.length-1][1];};
+ const mod=(a,b)=>((a%b)+b)%b,L=x=>lin(L0,mod(x,100));
+ const H0=[...L0.map(p=>[p[0],p[1]+(p[1]>11?2:3.2)]),...HC.map(x=>[x,lin(L0,x)])].sort((a,b)=>a[0]-b[0]);
+ const Z0=[[0,17],[6,8],[13,18],[19,9],[27,19],[34,7],[40,16],[47,8],[55,18],[61,10],[69,19],[75,8],[83,17],[90,7],[97,18],[104,9],[111,19],[118,8],[126,17],[132,10],[140,18],[147,7],[155,19],[162,9],[169,16],[176,8],[184,18],[192,8],[200,17]];
+ const U0=x=>x>=0&&x<=100?lin(H0,x):lin(Z0,mod(x,200));
+ const N=400,X=[...Array(N+1)].map((_,i)=>i*100/N);
+ // s = Verschiebung, druck = Eindruecken durch mehr Last (0..3)
+ function koerper(s,druck){let u=X.map(x=>U0(x-s)),l=X.map(L),r=Math.max(...u.map((v,i)=>l[i]-v));
+  const e=druck+(s>0?1.6:0);u=u.map((v,i)=>Math.max(v+r-e,l[i]));const K=[];let a=-1;
+  for(let i=0;i<=N;i++){const c=u[i]-l[i]<0.3;if(c&&a<0)a=i;if((!c||i==N)&&a>=0){const m=(X[a]+X[i])/2;if(m>1&&m<99)K.push([m,L(m)]);a=-1;}}
+  return{u,l,K};}
+ const R=24,z=30,zt=2;
+ function rad(weg,druck){const w=weg/R,p=[];for(let k=0;k<2*z;k++){const r=k%2?R-zt:R,a=Math.PI*k/z+w;p.push([50+r*Math.sin(a),-r*Math.cos(a)]);}
+  const g=x=>L(x+weg);let cy=-1e9;p.forEach(q=>{cy=Math.max(cy,g(q[0])-q[1]);});
+  for(let x=50-R+3;x<50+R-3;x+=.25)cy=Math.max(cy,g(x)+Math.sqrt((R-zt)**2-(x-50)**2));cy-=druck*.4;
+  const P=p.map(q=>[q[0],q[1]+cy]);let b=[50,0],d=1e9;for(let x=50-12;x<50+12;x+=.25){const e=cy-Math.sqrt((R-1)**2-(x-50)**2)-g(x);if(e<d){d=e;b=[x,g(x)];}}
+  return{P,l:X.map(g),K:[b],cy};}
+ function zeichne(c,x,y,w,h,art,s,druck,o={}){const k=w/100,yb=y+h,T=(a,b)=>[x+a*k,yb-b*k];c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle='#fff';c.fillRect(x,y,w,h);c.lineWidth=Math.max(1.5,w/330);c.lineJoin='round';c.strokeStyle='#1a1a1a';
+  const D=art=='rad'?rad(s,druck):koerper(s,druck);
+  const fl=(pts,f)=>{c.beginPath();pts.forEach((p,i)=>{const q=T(...p);i?c.lineTo(...q):c.moveTo(...q);});c.closePath();c.fillStyle=f;c.fill();c.stroke();};
+  fl([[-2,-3],...X.map((v,i)=>[v,D.l[i]]),[102,-3]],o.unten||'#e8c99b');
+  if(art=='rad')fl(D.P,'#d9d9d9');else fl([[-2,h/k+3],...X.map((v,i)=>[v,D.u[i]]),[102,h/k+3]],'#d9d9d9');
+  if(o.kontakte!==false){c.strokeStyle='#c00000';c.lineWidth=Math.max(2,w/220);D.K.forEach(p=>{const q=T(...p);c.beginPath();c.arc(q[0],q[1],Math.max(6,w/45),0,7);c.stroke();});}
+  c.restore();return D.K.length;}
+ return{zeichne,koerper,rad};})();
+if(typeof module!='undefined')module.exports=Modell;
+</script>
+<script>
+const $=i=>document.getElementById(i),Z={koerper:'klotz',boden:'schiene',last:'0'};
+const B={schiene:['Schiene',.45,.30,1,'#c9ced3'],papier:['Papier',.55,.38,1.1,'#f6f1df'],schleif:['Schleifpapier',1.0,.83,1.5,'#b98a5a'],eis:['Eis',.10,.05,.7,'#cfe8f5']};
+let t=0,lauf=false,punkte=[],fertig=false,pfeile=false,modell=true,alt=0;
+const RATE=.8,NACH=5;                       // N je s, Sekunden nach dem Losrutschen
+function werte(){const G=(.136+.05*Z.last)*9.81,b=B[Z.boden];return Z.koerper=='klotz'?{h:G*b[1],g:G*b[2]}:{h:G*.075*b[3],g:G*.055*b[3]};}
+function kraft(t){const w=werte(),tr=w.h/RATE;if(t<=tr)return{F:RATE*t,R:RATE*t,ph:t>0?'haft':'ruhe',tau:0};const a=t-tr;return{F:w.g+(w.h-w.g)*Math.exp(-5*a)*Math.cos(13*a),R:w.g,ph:'gleit',tau:a};}
+const de=(x,n=1)=>x.toFixed(n).replace('.',',');
+function cv(id){const c=$(id),r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!=w||c.height!=h){c.width=w;c.height=h;}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return[x,r.width,r.height];}
+const F=(c,s,f)=>{c.font=(f||'')+' '+s+'px Calibri,Carlito,"Segoe UI",sans-serif';};
+function pfeil(c,x1,x2,y,col,lw){const s=Math.sign(x2-x1)||1,k=lw*2.6;c.strokeStyle=c.fillStyle=col;c.lineWidth=lw;if(Math.abs(x2-x1)>k){c.beginPath();c.moveTo(x1,y);c.lineTo(x2-s*k,y);c.stroke();}c.beginPath();c.moveTo(x2,y);c.lineTo(x2-s*k,y-k*.62);c.lineTo(x2-s*k,y+k*.62);c.fill();}
+function vektor(c,x,y,idx,col,s){c.fillStyle=col;c.textAlign='left';F(c,s,'italic bold');c.fillText('F',x,y);const w=c.measureText('F').width;pfeil(c,x+1,x+w+s*.12,y-s*.86,col,Math.max(1.4,s*.06));F(c,s*.62,'bold');c.fillText(idx,x+w+1,y+s*.2);}
+function szene(){const[c,w,h]=cv('szene'),k=kraft(t),b=B[Z.boden],g=h*.80,u=Math.min(h*.30,w*.075);
+ const v=w*.105,weg=k.tau>0?v*(k.tau-.12*(1-Math.exp(-k.tau/.12))):0,x=w*.03+weg,bw=u*1.9,bh=u*.8;
+ c.fillStyle=b[4];c.fillRect(0,g,w,h*.10);c.strokeStyle='#1a1a1a';c.lineWidth=1.5;c.strokeRect(-2,g,w+4,h*.10);
+ if(Z.boden=='schleif'){c.fillStyle='#6b4a2a';for(let i=0;i<w;i+=7)c.fillRect(i,g+3+(i*37%11),2,2);}
+ if(Z.boden=='schiene'){c.fillStyle='#595959';for(let i=0;i<w;i+=w/60)c.fillRect(i,g+3,1,Math.round(i/(w/60))%5?5:10);}
+ c.fillStyle='#1a1a1a';F(c,Math.max(13,h*.075));c.textAlign='right';c.fillText(b[0],w-8,g+h*.18);
+ const n=+Z.last,mid=x+bw/2;let top;
+ if(Z.koerper=='klotz'){c.fillStyle='#e8c99b';c.fillRect(x,g-bh,bw,bh);c.strokeRect(x,g-bh,bw,bh);top=g-bh;}
+ else{const R=u*.36;c.fillStyle='#d9d9d9';c.fillRect(x,g-R*1.55,bw,R*.9);c.strokeRect(x,g-R*1.55,bw,R*.9);top=g-R*1.55;[.24,.76].forEach(q=>{const X=x+bw*q;c.fillStyle='#595959';c.beginPath();c.arc(X,g-R,R,0,7);c.fill();c.stroke();c.strokeStyle='#fff';c.lineWidth=2;for(let i=0;i<3;i++){const a=weg/R+i*Math.PI/3;c.beginPath();c.moveTo(X-R*.75*Math.cos(a),g-R-R*.75*Math.sin(a));c.lineTo(X+R*.75*Math.cos(a),g-R+R*.75*Math.sin(a));c.stroke();}c.strokeStyle='#1a1a1a';c.lineWidth=1.5;});}
+ c.fillStyle='#1a1a1a';c.fillRect(mid-2,top-u*1.05,4,u*1.05);for(let i=0;i<n;i++){c.fillStyle='#8a8f94';c.fillRect(mid-u*.42,top-u*.2*(i+1),u*.84,u*.2);c.strokeRect(mid-u*.42,top-u*.2*(i+1),u*.84,u*.2);}
+ const y=Z.koerper=='klotz'?g-bh/2:g-u*.4,kx=x+bw+u*.25,aus=u*1.25*Math.max(0,k.F)/4;                 // Messbereich 4 N
+ c.lineWidth=2;c.beginPath();c.moveTo(x+bw,y);c.lineTo(kx,y);c.stroke();
+ const hx=kx+aus;for(let i=0;i<8;i++){c.fillStyle=i%2?'#c00000':'#fff';c.fillRect(kx+i*u*.18,y-u*.09,u*.18,u*.18);c.strokeRect(kx+i*u*.18,y-u*.09,u*.18,u*.18);}
+ c.fillStyle='#00808a';c.fillRect(hx+u*.18,y-u*.16,u*1.7,u*.32);c.strokeRect(hx+u*.18,y-u*.16,u*1.7,u*.32);c.beginPath();c.arc(hx+u*2.02,y,u*.11,0,7);c.stroke();
+ F(c,Math.max(18,u*.62),'bold');c.fillStyle='#c00000';c.textAlign='left';c.fillText(de(Math.max(0,k.F))+' N',hx+u*.35,y-u*.34);
+ if(pfeile&&k.F>.02){const L=Math.max(u*.45,k.F*u*.85),R=Math.max(u*.45,k.R*u*.85),ya=Z.koerper=='klotz'?g-bh/2:g-u*.4,s=Math.max(16,u*.42);c.fillStyle='#1a1a1a';
+  pfeil(c,mid,mid+L,ya,'#00808a',5);pfeil(c,mid,mid-R,ya,'#c00000',5);c.beginPath();c.arc(mid,ya,5,0,7);c.fillStyle='#1a1a1a';c.fill();
+  F(c,s,'bold');c.textAlign='left';c.fillStyle='#00808a';vektor(c,w*.74,h*.14,'Z','#00808a',s);F(c,s*.8);c.fillText('Zugkraft',w*.74+s*1.5,h*.14);vektor(c,w*.74,h*.14+s*1.35,'R','#c00000',s);F(c,s*.8);c.fillText('Reibungskraft',w*.74+s*1.5,h*.14+s*1.35);}
+ F(c,Math.max(15,h*.10),'bold');c.fillStyle='#1a1a1a';c.textAlign='center';const T=k.ph=='ruhe'?'':k.ph=='haft'?(Z.koerper=='klotz'?'Der Klotz haftet.':'Der Wagen steht noch.'):(Z.koerper=='klotz'?'Der Klotz gleitet.':'Der Wagen rollt.');c.fillText(T,w*.5,h*.11);}
+function dia(){const[c,w,h]=cv('dia'),l=Math.max(44,w*.08),r=w-14,o=h*.10,u=h-Math.max(24,h*.12),TM=10,FM=4,X=t=>l+(r-l)*t/TM,Y=f=>u-(u-o)*f/FM,s=Math.max(13,h*.062);
+ F(c,s);c.lineWidth=1;for(let f=0;f<=FM;f++){c.strokeStyle='#ddd';c.beginPath();c.moveTo(l,Y(f));c.lineTo(r,Y(f));c.stroke();c.fillStyle='#1a1a1a';c.textAlign='right';c.fillText(f,l-6,Y(f)+s*.35);}
+ c.textAlign='center';for(let q=0;q<TM;q+=2)c.fillText(q,X(q),u+s*1.15);
+ c.textAlign='left';c.fillText('F in N',l+8,o-2);c.textAlign='right';c.fillText('t in s',r,u+s*1.15);
+ pfeil(c,l,r,u,'#1a1a1a',2);c.save();c.translate(l,u);c.rotate(-Math.PI/2);pfeil(c,0,u-o+10,0,'#1a1a1a',2);c.restore();
+ c.strokeStyle='#c00000';c.lineWidth=3;c.lineJoin='round';c.beginPath();punkte.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();
+ if(punkte.length){const p=punkte[punkte.length-1];c.fillStyle='#c00000';c.beginPath();c.arc(X(p[0]),Y(p[1]),5,0,7);c.fill();}}
+function mikro(){if(!modell)return;const[c,w,h]=cv('mikro'),k=kraft(t),d=+Z.last*.45,W=Math.min(w,h*2.3),x=(w-W)/2;let s=0;if(Z.koerper=='klotz'){if(k.tau>0){const q=k.tau*13;s=q<100?q:100+(q-100)%200;}Modell.zeichne(c,x,0,W,h,'block',s,d,{unten:B[Z.boden][4]});}else Modell.zeichne(c,x,0,W,h,'rad',k.tau*16,d,{unten:B[Z.boden][4]});}
+function zeichnen(){szene();dia();mikro();}
+function knoepfe(){document.querySelectorAll('[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',Z[g.dataset.k]==b.dataset.v);b.disabled=t>0&&!fertig;}));$('start').textContent=lauf?'Pause':(t>0&&!fertig?'Weiter':'Ziehen');}
+function zurueck(){t=0;lauf=false;fertig=false;punkte=[];knoepfe();zeichnen();}
+function schritt(dt){const w=werte(),ende=w.h/RATE+NACH;for(let r=dt;r>1e-9;){const d=Math.min(r,.01);t=Math.min(t+d,ende);punkte.push([t,Math.max(0,kraft(t).F)]);r-=d;if(t>=ende){lauf=false;fertig=true;eintrag();break;}}}
+function eintrag(){const w=werte(),tr=document.createElement('tr');[Z.koerper=='klotz'?'Klotz':'Wagen',B[Z.boden][0],Z.last,de(w.h)+' N',de(w.g)+' N'].forEach(x=>{const d=document.createElement('td');d.textContent=x;tr.append(d);});$('tb').prepend(tr);knoepfe();}
+function bild(z){if(!lauf)return;const dt=Math.min(.05,(z-alt)/1000);alt=z;schritt(dt);zeichnen();if(lauf)requestAnimationFrame(bild);}
+document.querySelectorAll('[data-k] button').forEach(b=>b.onclick=()=>{Z[b.parentNode.dataset.k]=b.dataset.v;zurueck();});
+$('start').onclick=()=>{if(lauf){lauf=false;knoepfe();return;}if(fertig)zurueck();lauf=true;alt=performance.now();knoepfe();requestAnimationFrame(bild);};
+$('reset').onclick=zurueck;$('leer').onclick=()=>{$('tb').textContent='';};
+$('pf').onclick=()=>{pfeile=!pfeile;$('pf').setAttribute('aria-pressed',pfeile);zeichnen();};
+$('mo').onclick=()=>{modell=!modell;$('mo').setAttribute('aria-pressed',modell);$('ms').style.visibility=modell?'visible':'hidden';zeichnen();};
+new ResizeObserver(zeichnen).observe(document.querySelector('main'));knoepfe();zeichnen();
+</script></body></html>

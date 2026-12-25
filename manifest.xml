@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ContentApp">
+  <Id>7d0f4c1e-5b0a-4f0e-9c55-2f6a3f1b7a10</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Physik-Applets</ProviderName>
+  <DefaultLocale>de-DE</DefaultLocale>
+  <DisplayName DefaultValue="Physik-Applets"/>
+  <Description DefaultValue="Zeigt eigene Physik-Applets direkt auf der Folie."/>
+  <IconUrl DefaultValue="https://misp86.github.io/physik-applets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://misp86.github.io/physik-applets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://misp86.github.io/physik-applets/index.html"/>
+  <Hosts><Host Name="Presentation"/></Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://misp86.github.io/physik-applets/index.html"/>
+    <RequestedWidth>900</RequestedWidth>
+    <RequestedHeight>560</RequestedHeight>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>
