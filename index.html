@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;font-family:Calibri,Carlito,Arial,sans-serif;colo
 <script>
 // Neue Applets hier eintragen: Kurzname (= Dateiname ohne .html) und Titel
 var APPLETS={reibung:'1.10 Reibung: Reibungslabor'};
-var STAND='2';   // bei jeder Aenderung eines Applets erhoehen, sonst zeigt PowerPoint evtl. die alte Fassung
+var STAND='3';   // bei jeder Aenderung eines Applets erhoehen, sonst zeigt PowerPoint evtl. die alte Fassung
 var $=function(i){return document.getElementById(i);},inOffice=false,jetzt='',dlg=null;
 var Q=new URLSearchParams(location.search),FENSTER=Q.get('fenster')==='1';   // FENSTER: diese Seite laeuft im eigenen Fenster
 function einst(){return inOffice&&window.Office&&Office.context&&Office.context.document&&Office.context.document.settings;}

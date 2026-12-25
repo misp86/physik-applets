@@ -20,7 +20,7 @@ small{color:#595959}
 <div class="g" data-k="boden"><span>Unterlage</span><button data-v="schiene">Schiene</button><button data-v="papier">Papier</button><button data-v="schleif">Schleifpapier</button><button data-v="eis">Eis</button></div>
 <div class="g" data-k="last"><span>Schlitzgewichte</span><button data-v="0">0</button><button data-v="2">2</button><button data-v="4">4</button></div>
 <div class="g"><button class="start" id="start">Ziehen</button><button id="reset">Zurück</button></div>
-<div class="g"><button id="pf" aria-pressed="false">Kraftpfeile</button><button id="mo" aria-pressed="true">Modell</button></div>
+<div class="g"><button id="pf" aria-pressed="false">Kraftpfeile</button><button id="mo" aria-pressed="true">Modell</button><button id="vb" hidden>Vollbild</button></div>
 </header>
 <main>
 <section id="oben"><canvas id="szene" role="img" aria-label="Ein Körper wird mit einem Kraftmesser über eine Unterlage gezogen"></canvas></section>
@@ -126,5 +126,9 @@ function zaehle(z){if(!zeigeBps)return;if(z-bz>2000){bz=z;bn=0;}else if(z-bz>=10
 $('reset').onclick=zurueck;$('leer').onclick=()=>{$('tb').textContent='';};
 $('pf').onclick=()=>{pfeile=!pfeile;$('pf').setAttribute('aria-pressed',pfeile);zeichnen();};
 $('mo').onclick=()=>{modell=!modell;$('mo').setAttribute('aria-pressed',modell);$('ms').style.visibility=modell?'visible':'hidden';zeichnen();};
+// Vollbild nur im Browser anbieten, nicht im PowerPoint-Add-in
+if(window===top&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){const e=document.documentElement,an=()=>document.fullscreenElement||document.webkitFullscreenElement;$('vb').hidden=false;
+ $('vb').onclick=()=>an()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);
+ ['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{$('vb').textContent=an()?'Vollbild beenden':'Vollbild';}));}
 new ResizeObserver(zeichnen).observe(document.querySelector('main'));knoepfe();zeichnen();
 </script></body></html>
