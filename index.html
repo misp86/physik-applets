@@ -12,10 +12,11 @@ html,body{margin:0;height:100%;font-family:Calibri,Carlito,Arial,sans-serif;colo
 <script>
 // Neue Applets hier eintragen: Kurzname (= Dateiname ohne .html) und Titel
 var APPLETS={reibung:'1.10 Reibung: Reibungslabor'};
+var STAND='2';   // bei jeder Aenderung eines Applets erhoehen, sonst zeigt PowerPoint evtl. die alte Fassung
 var $=function(i){return document.getElementById(i);},inOffice=false;
 function einst(){return inOffice&&window.Office&&Office.context&&Office.context.document&&Office.context.document.settings;}
 function merke(k){var s=einst();if(s){s.set('applet',k);s.saveAsync(function(){});}}
-function zeige(k){if(!Object.prototype.hasOwnProperty.call(APPLETS,k))k='';$('wahl').style.display=k?'none':'block';$('rahmen').style.display=k?'block':'none';$('zurueck').style.display=k?'block':'none';$('rahmen').src=k?k+'.html':'about:blank';}
+function zeige(k){if(!Object.prototype.hasOwnProperty.call(APPLETS,k))k='';$('wahl').style.display=k?'none':'block';$('rahmen').style.display=k?'block':'none';$('zurueck').style.display=k?'block':'none';$('rahmen').src=k?k+'.html?v='+STAND:'about:blank';}
 Object.keys(APPLETS).forEach(function(k){var b=document.createElement('button');b.textContent=APPLETS[k];b.onclick=function(){merke(k);zeige(k);};$('liste').appendChild(b);});
 $('zurueck').onclick=function(){merke('');zeige('');};
 zeige(new URLSearchParams(location.search).get('applet')||'');
