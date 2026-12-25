@@ -8,6 +8,8 @@ html,body{margin:0;height:100%;font-family:Calibri,Carlito,Arial,sans-serif;colo
 #leiste{display:none;position:fixed;right:6px;top:6px;z-index:2;flex-direction:column;align-items:flex-end;gap:8px}
 #leiste button{font:14px Calibri,Carlito,Arial,sans-serif;background:#fff;color:#1a1a1a;border:1px solid #595959;border-radius:6px;cursor:pointer;padding:4px 8px}
 #leiste #zurueck{font-size:13px;opacity:.55;padding:1px 6px}#gross{display:none;margin-top:22px}
+/* In der Bildschirmpraesentation: Fensterknopf auffaellig, „Auswahl“ weg (nur zum Bearbeiten noetig) */
+.show #leiste #gross{background:#c00000;border-color:#c00000;color:#fff;font-size:17px;font-weight:700;padding:6px 12px;margin-top:46px}.show #zurueck{display:none}.video.show #leiste #gross{margin-top:0;padding:4px 10px}
 /* Videos: Leiste oben, damit kein Knopf auf dem Bild liegt */
 .video #rahmen{top:44px;height:calc(100% - 44px)}.video #leiste{top:7px;flex-direction:row}.video #gross{margin-top:0}
 </style></head><body>
@@ -22,11 +24,12 @@ var Q=new URLSearchParams(location.search),FENSTER=Q.get('fenster')==='1';   // 
 function einst(){return inOffice&&window.Office&&Office.context&&Office.context.document&&Office.context.document.settings;}
 function merke(k){var s=einst();if(s){s.set('applet',k);s.saveAsync(function(){});}}
 // yt-<Kennung> zeigt ein YouTube-Video (eingebettet, nicht kopiert)
-function zeige(k){var yt=/^yt-([\w-]{11})$/.exec(k);if(!yt&&!Object.prototype.hasOwnProperty.call(APPLETS,k))k='';document.body.className=yt?'video':'';$('wahl').style.display=k?'none':'block';$('rahmen').style.display=k?'block':'none';$('leiste').style.display=k?'flex':'none';jetzt=k;$('rahmen').src=yt?'https://www.youtube-nocookie.com/embed/'+yt[1]+'?rel=0':k?k+'.html?v='+STAND:'about:blank';}
+function zeige(k){var yt=/^yt-([\w-]{11})$/.exec(k);if(!yt&&!Object.prototype.hasOwnProperty.call(APPLETS,k))k='';document.body.classList.toggle('video',!!yt);$('wahl').style.display=k?'none':'block';$('rahmen').style.display=k?'block':'none';$('leiste').style.display=k?'flex':'none';jetzt=k;$('rahmen').src=yt?'https://www.youtube-nocookie.com/embed/'+yt[1]+'?rel=0':k?k+'.html?v='+STAND:'about:blank';}
 Object.keys(APPLETS).forEach(function(k){var b=document.createElement('button');b.textContent=APPLETS[k];b.onclick=function(){merke(k);zeige(k);};$('liste').appendChild(b);});
 $('zurueck').onclick=function(){if(FENSTER){Office.context.ui.messageParent('zu');return;}merke('');zeige('');};
 if(FENSTER)$('zurueck').style.display='none';
 // Eigenes Fenster: PowerPoint blendet Webseiten auf der Folie ruckelig ein, ein Fenster zeichnet Windows direkt
+function ansicht(){var d=Office.context.document,f=function(v){document.body.classList.toggle('show',v==='read');};if(!d||!d.getActiveViewAsync)return;d.getActiveViewAsync(function(a){f(a.value);});d.addHandlerAsync(Office.EventType.ActiveViewChanged,function(e){f(e.activeView);});}
 function zu(){if(dlg){dlg.close();dlg=null;}}
 $('gross').onclick=function(){zu();Office.context.ui.displayDialogAsync(location.origin+location.pathname+'?fenster=1&applet='+jetzt,{height:100,width:100,promptBeforeOpen:false},function(a){
  if(a.status!==Office.AsyncResultStatus.Succeeded){$('gross').textContent='Fenster nicht möglich ('+a.error.code+')';return;}
@@ -35,6 +38,6 @@ zeige(Q.get('applet')||'');
 // Office.js ist nur in PowerPoint noetig; im Browser laeuft die Seite auch ohne
 var o=document.createElement('script');o.src='https://appsforoffice.microsoft.com/lib/1/hosted/office.js';
 o.onload=function(){Office.onReady(function(i){if(!i||!i.host)return;if(FENSTER){$('zurueck').textContent='Schließen';$('zurueck').title='Zurück zur Präsentation';$('zurueck').style.cssText='display:block;opacity:1;font-size:16px;padding:4px 10px';return;}
-$('gross').style.display='block';inOffice=true;var s=einst(),k=s&&s.get('applet');if(k)zeige(k);});};
+ansicht();$('gross').style.display='block';inOffice=true;var s=einst(),k=s&&s.get('applet');if(k)zeige(k);});};
 document.head.appendChild(o);
 </script></body></html>
