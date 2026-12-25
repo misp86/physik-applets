@@ -48,7 +48,7 @@ function beschl(){const f=FAHRT[Z.fahrt];
 function schritt(dt){
  if(Z.art=='masse'){let alle=true;S.m.forEach((w,i)=>{if(w.z)return;const M=.1+(i?.05*Z.last:0);w.v+=.12/M*dt;w.x+=w.v*dt;if(w.x>=ZIEL){w.x=ZIEL;w.z=S.t+dt;}else alle=false;});S.t+=dt;if(alle)ende();return;}
  const a=beschl();S.a=a;S.v=Math.max(0,S.v+a*dt);if(S.ph=='an')S.v=Math.min(S.v,FAHRT[Z.fahrt].v);S.x+=S.v*dt;S.t+=dt;
- if(Z.art=='bus'){const aa=-a*2.1-22*S.th-4.5*S.om;S.om+=aa*dt;S.th+=S.om*dt;}   // Person haelt sich fest: gedaempftes Pendeln
+ if(Z.art=='bus'){const aa=-a*1.05-22*S.th-4.5*S.om;S.om+=aa*dt;S.th+=S.om*dt;}   // Person haelt sich fest: gedaempftes Pendeln
  else if(!S.liegt){                                                              // Klotz kippt um eine Kante; th>0 nach vorn
   const r=.5*Math.hypot(1,B),f0=Math.atan(B),I=(1+B*B)/3,p=Math.abs(S.th);
   const s=S.th?Math.sign(S.th):(-Math.sign(a)),q=s*(-a)*r*Math.cos(f0-p)-G*r*Math.sin(f0-p);
@@ -58,10 +58,10 @@ function ende(){lauf=false;fertig=true;knoepfe();}
 function satz(){if(!erk)return '';const K=Z.art=='bus'?'Die Fahrgäste':'Der Körper',pl=Z.art=='bus';
  if(Z.art=='masse')return fertig?(Z.last=='0'?'Gleiche Masse: Beide Wagen sind gleich träge.':'Größere Masse, größere Trägheit: Wagen 2 braucht länger.'):'Auf beide Wagen wirkt die gleiche Kraft.';
  if(S.ph=='ruhe')return K+(pl?' sind':' ist')+' in Ruhe.';
- if(Z.fahrt=='schnell'&&(S.ph!='ruhe'))return pl?'Der Bus fährt los. Die Fahrgäste bleiben zurück.':'Der Wagen fährt schnell los. Der Körper bleibt zurück.';
+ if(Z.fahrt=='schnell'&&(S.ph!='ruhe'))return pl?'Der Bus fährt schnell los. Die Fahrgäste sind träge: Sie kippen nach hinten.':'Der Wagen fährt schnell los. Der Körper ist träge: Er kippt nach hinten.';
  if(S.ph=='an')return pl?'Der Bus wird langsam schneller. Die Fahrgäste kommen gut mit.':'Der Wagen wird langsam schneller. Der Körper kommt mit.';
  if(S.ph=='fahrt'||S.ph=='aus')return K+(pl?' bewegen':' bewegt')+' sich genauso schnell wie der '+(pl?'Bus.':'Wagen.');
- if(Z.fahrt=='prall')return pl?'Der Bus wird stark gebremst. Die Fahrgäste bewegen sich weiter nach vorn.':'Der Wagen wird gestoppt. Der Körper bewegt sich weiter nach vorn.';
+ if(Z.fahrt=='prall')return pl?'Der Bus bremst stark. Die Fahrgäste sind träge: Sie kippen nach vorn.':'Der Wagen wird gestoppt. Der Körper ist träge: Er kippt nach vorn.';
  return '';}
 function person(c,x,y,h,th,hemd,haar){c.save();c.translate(x,y);c.rotate(th);const L=(a,b,p,q,w,f)=>{c.strokeStyle='#1a1a1a';c.lineCap='round';c.lineWidth=w+3;c.beginPath();c.moveTo(a,b);c.lineTo(p,q);c.stroke();c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.moveTo(a,b);c.lineTo(p,q);c.stroke();};
  const k=h;L(-.05*k,-.03*k,-.03*k,-.44*k,.075*k,'#3b4a63');L(.06*k,-.03*k,.04*k,-.44*k,.075*k,'#3b4a63');L(-.06*k,-.018*k,-.01*k,-.018*k,.035*k,'#fff');L(.05*k,-.018*k,.10*k,-.018*k,.035*k,'#fff');
@@ -72,14 +72,17 @@ function szene(){const[c,w,h]=cv('szene');c.lineJoin='round';
  const bus=Z.art=='bus',g=h*.74,u=Math.min(h*(bus?.36:.42),w/(bus?17:12.6)),x0=bus?w*.02:w*.03,L=bus?6.2:2.6,wx=x0+S.x*u*(bus?.72:1);
  c.fillStyle=bus?'#8a8f94':'#c9ced3';c.fillRect(0,g,w,h*.05);c.strokeStyle='#1a1a1a';c.lineWidth=1.5;c.strokeRect(-2,g,w+4,h*.05);
  if(!bus){c.fillStyle='#595959';for(let i=0;i<w;i+=w/70)c.fillRect(i,g+3,1,Math.round(i/(w/70))%5?5:10);}
- if(Z.fahrt=='prall'&&!bus){const hx=x0+HIND*u+L*u;c.fillStyle='#c00000';c.fillRect(hx,g-u*.75,u*.28,u*.75);c.strokeRect(hx,g-u*.75,u*.28,u*.75);c.fillStyle='#8a8f94';[.2,.5].forEach(q=>{c.fillRect(hx+u*.28,g-u*q-u*.07,u*.14,u*.14);c.strokeRect(hx+u*.28,g-u*q-u*.07,u*.14,u*.14);});F(c,Math.max(14,u*.2));c.fillStyle='#1a1a1a';c.textAlign='left';c.fillText('Hindernis',hx+u*.5,g-u*.3);}
+ if(Z.fahrt=='prall'&&!bus){const hx=x0+HIND*u+L*u;[0,1].forEach(q=>{const yo=g-u*.4*(q+1);c.fillStyle='#b9c6d2';c.fillRect(hx,yo,u*.42,u*.4);c.strokeRect(hx,yo,u*.42,u*.4);c.fillStyle='#595959';c.beginPath();c.arc(hx+u*.21,yo+u*.2,u*.11,0,7);c.fill();c.stroke();c.fillRect(hx+u*.42,yo+u*.17,u*.05,u*.06);c.fillRect(hx+u*.47,yo+u*.09,u*.1,u*.22);c.strokeRect(hx+u*.47,yo+u*.09,u*.1,u*.22);});F(c,Math.max(14,u*.2));c.fillStyle='#1a1a1a';c.textAlign='left';c.textAlign='center';c.fillText('Stopper',hx+u*.25,g-u*.95);}
  let ob;
  if(bus){const H=2.05*u,R=.33*u,y0=g-.42*u-H,W=L*u;c.fillStyle='#f6f8fa';c.beginPath();c.moveTo(wx+u*.12,y0);c.lineTo(wx+W-u*.35,y0);c.quadraticCurveTo(wx+W,y0,wx+W,y0+u*.6);c.lineTo(wx+W,g-.3*u);c.lineTo(wx,g-.3*u);c.lineTo(wx,y0+u*.12);c.quadraticCurveTo(wx,y0,wx+u*.12,y0);c.closePath();c.fill();
   c.fillStyle='#d6e9f5';for(let i=0;i<4;i++){const a=wx+u*(.2+i*1.32);c.fillRect(a,y0+u*.22,u*1.2,u*.85);c.strokeRect(a,y0+u*.22,u*1.2,u*.85);}c.beginPath();c.moveTo(wx+W-u*.62,y0+u*.22);c.lineTo(wx+W-u*.18,y0+u*.22);c.lineTo(wx+W-u*.04,y0+u*.62);c.lineTo(wx+W-u*.04,y0+u*1.07);c.lineTo(wx+W-u*.62,y0+u*1.07);c.closePath();c.fill();c.stroke();
   c.fillStyle='#e3b505';c.fillRect(wx+u*.1,y0+u*.1,W-u*.8,u*.05);const fb=g-.46*u;
-  [[1.35,'#c00000','#4a2f1b'],[2.75,'#00808a','#1a1a1a'],[4.15,'#c55a11','#8a5a2b']].forEach(([q,a,b])=>{const X=wx+q*u,k=1.45*u,hx=X+Math.sin(S.th)*k*.76,hy=fb-Math.cos(S.th)*k*.76,gx=X+.32*u,gy=y0+u*.42;
-   c.strokeStyle='#595959';c.lineWidth=2.5;c.beginPath();c.moveTo(gx,y0+u*.14);c.lineTo(gx,gy);c.stroke();c.beginPath();c.arc(gx,gy+u*.07,u*.07,0,7);c.stroke();
-   person(c,X,fb,k,S.th,a,b);c.strokeStyle='#1a1a1a';c.lineCap='round';c.lineWidth=.055*k+3;c.beginPath();c.moveTo(hx,hy);c.lineTo(gx,gy+u*.1);c.stroke();c.strokeStyle=a;c.lineWidth=.055*k;c.beginPath();c.moveTo(hx,hy);c.lineTo(gx,gy+u*.1);c.stroke();c.lineCap='butt';});
+  [[1.35,'#c00000','#4a2f1b'],[2.75,'#00808a','#1a1a1a'],[4.15,'#c55a11','#8a5a2b']].forEach(([q,a,b])=>{const X=wx+q*u,k=1.45*u,hx=X+Math.sin(S.th)*k*.76,hy=fb-Math.cos(S.th)*k*.76,P=[X+.06*u,y0+u*.14],sl=.32*u,al=.235*k;
+   // Schlaufe haengt senkrecht; reicht der Arm nicht, schwenkt sie zur Schulter. Arm = zwei gleich lange Teile
+   let gx=P[0],gy=P[1]+sl;const re=2*al*.98;if(Math.hypot(gx-hx,gy-hy)>re){const d=Math.hypot(hx-P[0],hy-P[1]),e=Math.min(d,sl+re),q=(sl*sl-re*re+e*e)/(2*e),z=Math.sqrt(Math.max(0,sl*sl-q*q)),dx=(hx-P[0])/d,dy=(hy-P[1])/d,o=[[P[0]+dx*q-dy*z,P[1]+dy*q+dx*z],[P[0]+dx*q+dy*z,P[1]+dy*q-dx*z]].sort((a,b)=>b[1]-a[1])[0];gx=o[0];gy=o[1];window.zuKurz=Math.max(window.zuKurz||0,d-sl-re);}
+   const md=Math.hypot(gx-hx,gy-hy),hh=Math.sqrt(Math.max(0,al*al-md*md/4)),ex=(hx+gx)/2+(hy-gy)/md*hh,ey=(hy+gy)/2-(hx-gx)/md*-hh*-1;
+   c.strokeStyle='#595959';c.lineWidth=2.5;c.beginPath();c.moveTo(P[0],P[1]);c.lineTo(gx,gy);c.stroke();c.beginPath();c.arc(gx,gy,u*.075,0,7);c.stroke();
+   c.strokeStyle='#1a1a1a';c.lineCap='round';c.lineWidth=.055*k+3;c.beginPath();c.moveTo(hx,hy);c.lineTo(ex,ey);c.lineTo(gx,gy);c.stroke();c.strokeStyle=a;c.lineWidth=.055*k;c.beginPath();c.moveTo(hx,hy);c.lineTo(ex,ey);c.lineTo(gx,gy);c.stroke();c.fillStyle='#f3cfb3';c.lineWidth=1.5;c.strokeStyle='#1a1a1a';c.beginPath();c.arc(gx,gy,.045*k,0,7);c.fill();c.stroke();person(c,X,fb,k,S.th,a,b);c.lineCap='butt';});
   c.fillStyle='#c00000';c.fillRect(wx,g-.47*u,W,u*.22);c.strokeStyle='#1a1a1a';c.lineWidth=1.5;c.strokeRect(wx,g-.47*u,W,u*.22);c.beginPath();c.moveTo(wx+u*.12,y0);c.lineTo(wx+W-u*.35,y0);c.quadraticCurveTo(wx+W,y0,wx+W,y0+u*.6);c.lineTo(wx+W,g-.3*u);c.moveTo(wx,g-.3*u);c.lineTo(wx,y0+u*.12);c.quadraticCurveTo(wx,y0,wx+u*.12,y0);c.stroke();
   [1.1,5.0].forEach(q=>rad(c,wx+q*u,g-R,R,wx/R));if(S.ph=='prall'){c.fillStyle='#ff2020';c.fillRect(wx-u*.02,g-.75*u,u*.09,u*.22);}ob=y0;}
  else{const R=.24*u,W=L*u,pl=g-2*R-.02*u;c.fillStyle='#d9d9d9';c.fillRect(wx,pl,W,u*.16);c.strokeStyle='#1a1a1a';c.strokeRect(wx,pl,W,u*.16);[.45,L-.45].forEach(q=>rad(c,wx+q*u,g-R,R,S.x*u/R));
