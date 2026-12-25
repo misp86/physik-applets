@@ -8,9 +8,11 @@ html,body{margin:0;height:100%;font-family:Calibri,Carlito,Arial,sans-serif;colo
 #leiste{display:none;position:fixed;right:6px;top:6px;z-index:2;flex-direction:column;align-items:flex-end;gap:8px}
 #leiste button{font:14px Calibri,Carlito,Arial,sans-serif;background:#fff;color:#1a1a1a;border:1px solid #595959;border-radius:6px;cursor:pointer;padding:4px 8px}
 #leiste #zurueck{font-size:13px;opacity:.55;padding:1px 6px}#gross{display:none;margin-top:22px}
+/* Videos: Leiste oben, damit kein Knopf auf dem Bild liegt */
+.video #rahmen{top:44px;height:calc(100% - 44px)}.video #leiste{top:7px;flex-direction:row}.video #gross{margin-top:0}
 </style></head><body>
 <div id="wahl"><h1>Physik-Applets</h1><p>Wähle ein Applet. PowerPoint merkt sich die Wahl auf dieser Folie.</p><div id="liste"></div></div>
-<iframe id="rahmen" title="Applet"></iframe><div id="leiste"><button id="zurueck" title="Anderes Applet wählen">Auswahl</button><button id="gross" title="Öffnet das Applet in einem eigenen Fenster, dort läuft es flüssiger">Großes Fenster</button></div>
+<iframe id="rahmen" title="Applet" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div id="leiste"><button id="zurueck" title="Anderes Applet wählen">Auswahl</button><button id="gross" title="Öffnet den Inhalt in einem eigenen Fenster, dort läuft er flüssiger">Großes Fenster</button></div>
 <script>
 // Neue Applets hier eintragen: Kurzname (= Dateiname ohne .html) und Titel
 var APPLETS={reibung:'1.10 Reibung: Reibungslabor'};
@@ -19,7 +21,8 @@ var $=function(i){return document.getElementById(i);},inOffice=false,jetzt='',dl
 var Q=new URLSearchParams(location.search),FENSTER=Q.get('fenster')==='1';   // FENSTER: diese Seite laeuft im eigenen Fenster
 function einst(){return inOffice&&window.Office&&Office.context&&Office.context.document&&Office.context.document.settings;}
 function merke(k){var s=einst();if(s){s.set('applet',k);s.saveAsync(function(){});}}
-function zeige(k){if(!Object.prototype.hasOwnProperty.call(APPLETS,k))k='';$('wahl').style.display=k?'none':'block';$('rahmen').style.display=k?'block':'none';$('leiste').style.display=k?'flex':'none';jetzt=k;$('rahmen').src=k?k+'.html?v='+STAND:'about:blank';}
+// yt-<Kennung> zeigt ein YouTube-Video (eingebettet, nicht kopiert)
+function zeige(k){var yt=/^yt-([\w-]{11})$/.exec(k);if(!yt&&!Object.prototype.hasOwnProperty.call(APPLETS,k))k='';document.body.className=yt?'video':'';$('wahl').style.display=k?'none':'block';$('rahmen').style.display=k?'block':'none';$('leiste').style.display=k?'flex':'none';jetzt=k;$('rahmen').src=yt?'https://www.youtube-nocookie.com/embed/'+yt[1]+'?rel=0':k?k+'.html?v='+STAND:'about:blank';}
 Object.keys(APPLETS).forEach(function(k){var b=document.createElement('button');b.textContent=APPLETS[k];b.onclick=function(){merke(k);zeige(k);};$('liste').appendChild(b);});
 $('zurueck').onclick=function(){if(FENSTER){Office.context.ui.messageParent('zu');return;}merke('');zeige('');};
 if(FENSTER)$('zurueck').style.display='none';
