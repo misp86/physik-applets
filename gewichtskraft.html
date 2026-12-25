@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gewichtskraftlabor</title>
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:Calibri,Carlito,"Segoe UI",sans-serif;font-size:clamp(15px,1.35vw,24px);color:#1a1a1a;background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:.5em 1.6em;align-items:center;padding:.6em 1em;border-bottom:1px solid #d9d9d9}
+.g{display:flex;align-items:center;gap:.35em}.g>span{font-weight:700}[hidden]{display:none!important}
+button{font:inherit;min-height:2.4em;padding:.25em .8em;border:1.5px solid #595959;border-radius:.45em;background:#fff;color:#1a1a1a;cursor:pointer}
+button[aria-pressed=true]{background:#00808a;border-color:#00808a;color:#fff}button:focus-visible{outline:3px solid #1f4fbf;outline-offset:2px}
+button.start{background:#c00000;border-color:#c00000;color:#fff;font-weight:700;min-width:7em}button:disabled{opacity:.4;cursor:default}
+h2{font-size:1em;margin:0 0 .2em}canvas{flex:1;min-height:0;width:100%;display:block}
+table{border-collapse:collapse;width:100%;font-size:.9em}th,td{border:1px solid #aaa;padding:.12em .4em;text-align:center}th{background:#f2dcdb}
+small{color:#595959}
+
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:.8em;padding:.6em 1em;min-height:0}section{min-width:0;min-height:0;display:flex;flex-direction:column}
+.tw{margin-top:.4em}
+</style></head><body>
+<header>
+<div class="g" data-k="ort"><span>Ort</span><button data-v="erde">Erde</button><button data-v="mond">Mond</button><button data-v="mars">Mars</button></div>
+<div class="g" data-k="n"><span>Massestücke (je 50 g)</span><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
+<div class="g"><button class="start" id="start">Messwert eintragen</button><button id="reset">Leeren</button></div>
+<div class="g"><button id="wa" aria-pressed="false">Balkenwaage</button><button id="vb" hidden>Vollbild</button></div>
+</header>
+<main><section><canvas id="szene" role="img" aria-label="Massestücke hängen an einem Kraftmesser, daneben eine Balkenwaage"></canvas></section>
+<section><h2>Gewichtskraft und Masse</h2><canvas id="dia" role="img" aria-label="Diagramm: Gewichtskraft über der Masse"></canvas><div class="tw"><table><thead><tr><th>m in kg</th><th>0,050</th><th>0,100</th><th>0,150</th><th>0,200</th></tr></thead><tbody id="tb"></tbody></table></div><small>Tabelle: F<sub>G</sub> in N. Alle Werte sind Modellwerte, keine Messungen.</small></section></main>
+<script>const $=i=>document.getElementById(i),de=(x,n=1)=>x.toFixed(n).replace('.',',');
+function cv(id){const c=$(id),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!=w||c.height!=h){c.width=w;c.height=h;}const x=c.getContext('2d',{alpha:false});x.setTransform(d,0,0,d,0,0);x.fillStyle='#fff';x.fillRect(0,0,r.width,r.height);return[x,r.width,r.height];}
+const F=(c,s,f)=>{c.font=(f||'')+' '+s+'px Calibri,Carlito,"Segoe UI",sans-serif';};
+function pfeil(c,x1,y1,x2,y2,col,lw){const L=Math.hypot(x2-x1,y2-y1);if(L<1)return;const a=(x2-x1)/L,b=(y2-y1)/L,k=Math.min(lw*2.8,L);c.strokeStyle=c.fillStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-a*k,y2-b*k);c.stroke();c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-a*k-b*k*.62,y2-b*k+a*k*.62);c.lineTo(x2-a*k+b*k*.62,y2-b*k-a*k*.62);c.fill();}
+function rad(c,x,y,R,w){c.fillStyle='#595959';c.strokeStyle='#1a1a1a';c.lineWidth=1.5;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.stroke();c.strokeStyle='#fff';c.lineWidth=Math.max(1.5,R*.1);for(let i=0;i<3;i++){const a=w+i*Math.PI/3;c.beginPath();c.moveTo(x-R*.7*Math.cos(a),y-R*.7*Math.sin(a));c.lineTo(x+R*.7*Math.cos(a),y+R*.7*Math.sin(a));c.stroke();}}
+// Vollbild nur anbieten, wenn der Browser es kann
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){const e=document.documentElement,an=()=>document.fullscreenElement||document.webkitFullscreenElement;$('vb').hidden=false;
+ $('vb').onclick=()=>an()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);
+ ['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{$('vb').textContent=an()?'Vollbild beenden':'Vollbild';}));}
+</script>
+<script>
+const Z={ort:'erde',n:'0'},O={erde:['Erde',9.81,'#1f4fbf'],mond:['Mond',1.62,'#595959'],mars:['Mars',3.69,'#c00000']};
+let W={},waage=false,s=0,v=0,alt=0,laeuft=false;const kraft=()=>.05*Z.n*O[Z.ort][1];
+const zufall=(i)=>{const q=Math.sin(i*127.1+3.3)*43758.5453;return q-Math.floor(q);};
+function grund(c,w,h){const g=h*.88,o=Z.ort;if(o=='erde'){const v=c.createLinearGradient(0,0,0,g);v.addColorStop(0,'#bfe0f7');v.addColorStop(1,'#eef8ff');c.fillStyle=v;c.fillRect(0,0,w,g);c.fillStyle='#fff';[[.62,.13,.05],[.68,.11,.065],[.74,.13,.05]].forEach(q=>{c.beginPath();c.arc(w*q[0],h*q[1],h*q[2],0,7);c.fill();});c.fillStyle='#7fb069';}
+ else if(o=='mond'){c.fillStyle='#10131c';c.fillRect(0,0,w,g);c.fillStyle='#fff';for(let i=0;i<60;i++)c.fillRect(zufall(i)*w,zufall(i+99)*g,1.6,1.6);c.fillStyle='#3d7fd0';c.beginPath();c.arc(w*.90,h*.11,h*.06,0,7);c.fill();c.fillStyle='#6fae62';c.beginPath();c.arc(w*.885,h*.10,h*.022,0,7);c.fill();c.beginPath();c.arc(w*.915,h*.125,h*.018,0,7);c.fill();c.fillStyle='#a9abb0';}
+ else{const v=c.createLinearGradient(0,0,0,g);v.addColorStop(0,'#d9a066');v.addColorStop(1,'#f3d3ab');c.fillStyle=v;c.fillRect(0,0,w,g);c.fillStyle='#b5542f';}
+ c.fillRect(0,g,w,h-g);if(o!='erde'){c.fillStyle=o=='mond'?'#8b8d93':'#96411f';[[.12,.93,.05],[.5,.95,.07],[.85,.92,.045]].forEach(q=>{c.beginPath();c.ellipse(w*q[0],h*q[1],w*q[2],h*.012,0,0,7);c.fill();});}return g;}
+function stueck(c,x,y,b,hh){c.fillStyle='#8a8f94';c.strokeStyle='#1a1a1a';c.lineWidth=1.5;c.fillRect(x-b/2,y,b,hh);c.strokeRect(x-b/2,y,b,hh);F(c,hh*.62,'bold');c.fillStyle='#fff';c.textAlign='center';c.fillText('50 g',x,y+hh*.72);}
+function szene(){const[c,w,h]=cv('szene'),g=grund(c,w,h),hell=Z.ort=='mond'?'#fff':'#1a1a1a';c.lineJoin='round';
+ F(c,Math.max(18,h*.06),'bold');c.fillStyle=hell;c.textAlign='left';c.fillText(O[Z.ort][0],w*.02,h*.075);
+ // Stativ und Kraftmesser (Messbereich 2 N)
+ const kx=w*(waage?.31:.40),st=kx+Math.min(w*.13,h*.2),o=h*.09,Rl=h*.27,Rb=h*.075,Sk=h*.24,hy=o+h*.05;c.fillStyle='#d9d9d9';c.strokeStyle='#1a1a1a';c.lineWidth=1.5;
+ c.fillRect(st-4,o-h*.02,8,g-o+h*.02);c.strokeRect(st-4,o-h*.02,8,g-o+h*.02);c.fillRect(kx-h*.03,o,st-kx+h*.05,8);c.strokeRect(kx-h*.03,o,st-kx+h*.05,8);c.fillRect(st-h*.13,g-10,h*.2,10);c.strokeRect(st-h*.13,g-10,h*.2,10);
+ c.strokeStyle=hell;c.lineWidth=2;c.beginPath();c.moveTo(kx,o+8);c.lineTo(kx,hy);c.stroke();
+ const zug=s/2*Sk,un=hy+Rl,m0=hy+h*.045;                    // Schieber mit Skala rutscht aus der Huelse
+ c.fillStyle='#fff';c.strokeStyle='#1a1a1a';c.lineWidth=1.5;c.fillRect(kx-Rb*.34,un-h*.03,Rb*.68,h*.045+zug);c.strokeRect(kx-Rb*.34,un-h*.03,Rb*.68,h*.045+zug);
+ for(let i=0;i<=20;i++){const y=un+h*.012+zug-i/20*Sk;if(y<un||i/10>s+.03)continue;c.fillStyle='#1a1a1a';c.fillRect(kx-Rb*.34,y,Rb*(i%5?.25:.45),1.3);if(i%10==0){F(c,Math.max(10,h*.026));c.textAlign='left';c.fillText(i/10,kx+Rb*.12,y+h*.009);}}
+ c.fillStyle='#00808a';c.fillRect(kx-Rb/2,hy,Rb,Rl);c.strokeRect(kx-Rb/2,hy,Rb,Rl);c.fillStyle='#fff';F(c,Math.max(11,h*.03),'bold');c.textAlign='center';c.fillText('2 N',kx,hy+h*.05);
+ const hk=un+h*.015+zug;c.strokeStyle=hell;c.lineWidth=2;c.beginPath();c.moveTo(kx,hk);c.lineTo(kx,hk+h*.03);c.stroke();const hh=Math.min(h*.042,(g-14-hk-h*.03)/4.2);for(let i=0;i<+Z.n;i++)stueck(c,kx,hk+h*.03+i*hh,Rb*1.25,hh);
+ const T=de(Math.max(0,s),2)+' N';F(c,Math.max(22,h*.09),'bold');const tb=c.measureText(T).width+24,tx=Math.max(6,kx-Rb*.9-tb),ty=hy+h*.09;c.fillStyle='#fff';c.fillRect(tx,ty,tb,h*.12);c.strokeStyle='#1a1a1a';c.lineWidth=1.5;c.strokeRect(tx,ty,tb,h*.12);c.fillStyle='#c00000';c.textAlign='center';c.fillText(T,tx+tb/2,ty+h*.088);
+ if(waage){const x=w*.735,L=Math.min(w*.155,h*.27),y=g-h*.50;c.strokeStyle='#1a1a1a';c.fillStyle='#d9d9d9';c.lineWidth=1.5;c.fillRect(x-4,y,8,g-y);c.strokeRect(x-4,y,8,g-y);c.fillRect(x-h*.1,g-10,h*.2,10);c.strokeRect(x-h*.1,g-10,h*.2,10);c.fillRect(x-L,y-4,2*L,8);c.strokeRect(x-L,y-4,2*L,8);c.fillStyle='#c00000';c.beginPath();c.moveTo(x,y-h*.05);c.lineTo(x-6,y-4);c.lineTo(x+6,y-4);c.fill();
+  [-1,1].forEach(d=>{const X=x+d*L,ys=y+h*.27;c.strokeStyle=hell;c.beginPath();c.moveTo(X,y);c.lineTo(X-h*.09,ys);c.moveTo(X,y);c.lineTo(X+h*.09,ys);c.stroke();c.strokeStyle='#1a1a1a';c.fillStyle='#d9d9d9';c.beginPath();c.arc(X,ys,h*.095,0,Math.PI);c.closePath();c.save();c.scale(1,1);c.fill();c.stroke();c.restore();for(let i=0;i<+Z.n;i++){if(d<0)stueck(c,X,ys-(i+1)*h*.042,h*.09,h*.042);else{c.fillStyle='#e3b505';c.fillRect(X-h*.04,ys-(i+1)*h*.042,h*.08,h*.042);c.strokeRect(X-h*.04,ys-(i+1)*h*.042,h*.08,h*.042);}}});
+  F(c,Math.max(16,h*.05),'bold');c.fillStyle=hell;c.textAlign='center';c.fillText('Masse: '+50*Z.n+' g',x,y-h*.10);}}
+function dia(){const[c,w,h]=cv('dia'),l=Math.max(46,w*.11),r=w-16,o=h*.11,u=h-Math.max(28,h*.13),X=m=>l+(r-l)*m/.275,Y=f=>u-(u-o)*f/2.1,z=Math.max(13,h*.05);F(c,z);c.lineWidth=1;
+ for(let i=0;i<=4;i++){c.strokeStyle='#ddd';c.beginPath();c.moveTo(l,Y(i/2));c.lineTo(r,Y(i/2));c.moveTo(X(i*.05),u);c.lineTo(X(i*.05),o);c.stroke();c.fillStyle='#1a1a1a';c.textAlign='right';c.fillText(de(i/2),l-7,Y(i/2)+z*.35);c.textAlign='center';if(i)c.fillText(de(i*.05,3),X(i*.05),u+z*1.2);}
+ pfeil(c,l,u,r,u,'#1a1a1a',2);pfeil(c,l,u,l,o-12,'#1a1a1a',2);c.fillStyle='#1a1a1a';c.textAlign='left';c.fillText('F',l+9,o-4);F(c,z*.65);c.fillText('G',l+9+z*.5,o);F(c,z);c.fillText('in N',l+9+z*1.1,o-4);c.textAlign='right';c.fillText('m in kg',r,u+z*1.2);
+ Object.keys(O).forEach(k=>{const P=W[k]||{},n=Object.keys(P).map(Number),col=O[k][2];if(n.length>1||(n.length&&!n.includes(0))){const m=Math.max(...n)*.05;if(n.filter(Boolean).length>1){c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(m),Y(m*O[k][1]));c.stroke();F(c,z,'bold');c.fillStyle=col;c.textAlign='right';c.fillText(O[k][0],X(m)-8,Y(m*O[k][1])-9);}}
+  n.forEach(i=>{const x=X(i*.05),y=Y(P[i]),d=6;c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(x-d,y-d);c.lineTo(x+d,y+d);c.moveTo(x+d,y-d);c.lineTo(x-d,y+d);c.stroke();});});}
+function tabelle(){$('tb').textContent='';Object.keys(O).forEach(k=>{const tr=document.createElement('tr'),a=(t,e='td')=>{const d=document.createElement(e);d.textContent=t;tr.append(d);};a(O[k][0],'th');for(let i=1;i<5;i++)a(W[k]&&i in W[k]?de(W[k][i],2):'');$('tb').append(tr);});}
+function knoepfe(){document.querySelectorAll('[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Z[g.dataset.k]==b.dataset.v)));}
+function zeichnen(){szene();dia();}
+function vor(dt){for(let r=dt;r>1e-9;){const d=Math.min(r,.005),z=kraft();v+=((z-s)*90-v*11)*d;s+=v*d;r-=d;}if(Math.abs(kraft()-s)<.002&&Math.abs(v)<.01){s=kraft();v=0;return false;}return true;}
+function bild(z){const dt=Math.max(0,Math.min(.1,(z-alt)/1000));alt=z;laeuft=vor(dt);szene();if(laeuft)requestAnimationFrame(bild);}
+document.querySelectorAll('[data-k] button').forEach(b=>b.onclick=()=>{Z[b.parentNode.dataset.k]=b.dataset.v;knoepfe();if(!laeuft){laeuft=true;alt=performance.now();requestAnimationFrame(bild);}});
+$('start').onclick=()=>{if(+Z.n)(W[Z.ort]=W[Z.ort]||{})[Z.n]=Math.round(kraft()*100+1e-9)/100;tabelle();dia();};$('reset').onclick=()=>{W={};tabelle();dia();};
+$('wa').onclick=()=>{waage=!waage;$('wa').setAttribute('aria-pressed',waage);szene();};
+tabelle();new ResizeObserver(zeichnen).observe(document.querySelector('main'));knoepfe();zeichnen();
+</script></body></html>
